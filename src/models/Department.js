@@ -28,12 +28,18 @@ const Department = sequelize.define('Department', {
     type: DataTypes.INTEGER,
     defaultValue: 0,
   },
+  deletedAt: {
+    type: DataTypes.DATE,
+    allowNull: true,
+  },
 }, {
   timestamps: true,
+  paranoid: true,
   indexes: [
     { fields: ['name'] },
     { fields: ['parentDepartmentId'] },
     { fields: ['departmentAdminId'] },
+    { fields: ['deletedAt'] },
   ],
 });
 

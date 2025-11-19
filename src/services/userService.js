@@ -4,6 +4,7 @@ const Role = require('../models/Role');
 const Department = require('../models/Department');
 const { hashPassword, comparePassword, validatePassword } = require('../utils/password');
 const { logAudit } = require('../utils/audit');
+const { excludeDeleted } = require('../utils/softDeleteHelper');
 const { v4: uuidv4 } = require('uuid');
 
 class UserService {
@@ -12,8 +13,8 @@ class UserService {
     try {
       const { email, firstName, lastName, departmentId, roles } = userData;
 
-      // Validate email
-      const existingUser = await User.findOne({ where: { email } });
+      // Validate email (exclude deleted users)
+      const existingUser = await User.findOne({ where: excludeDeleted({ email }) });
       if (existingUser) {
         throw { status: 400, message: 'Email already registered' };
       }
@@ -59,7 +60,7 @@ class UserService {
         limit = 10,
       } = filters;
 
-      const where = {};
+      const where = excludeDeleted();
       if (status) where.status = status;
       if (departmentId) where.departmentId = departmentId;
       if (search) {
@@ -108,7 +109,8 @@ class UserService {
   // Get single user
   static async getUserById(userId) {
     try {
-      const user = await User.findByPk(userId, {
+      const user = await User.findOne({
+        where: excludeDeleted({ id: userId }),
         include: [
           {
             model: Role,
@@ -141,7 +143,7 @@ class UserService {
   // Update user
   static async updateUser(userId, updateData, req) {
     try {
-      const user = await User.findByPk(userId);
+      const user = await User.findOne({ where: excludeDeleted({ id: userId }) });
 
       if (!user) {
         throw { status: 404, message: 'User not found' };
@@ -164,7 +166,8 @@ class UserService {
 
       // Update roles if provided
       if (updateData.roles && updateData.roles.length > 0) {
-        await UserRole.destroy({ where: { userId } });
+        // Soft delete existing roles by marking them deleted
+        await UserRole.destroy({ where: { userId }, force: false });
         await Promise.all(
           updateData.roles.map(roleId =>
             UserRole.create({ userId, roleId })
@@ -187,13 +190,17 @@ class UserService {
   // Soft delete user
   static async deleteUser(userId, req) {
     try {
-      const user = await User.findByPk(userId);
+      const user = await User.findOne({ where: excludeDeleted({ id: userId }) });
 
       if (!user) {
         throw { status: 404, message: 'User not found' };
       }
 
-      await user.destroy();
+      // Soft delete: marks deletedAt timestamp but keeps record
+      await user.destroy(/* force: false is default */);
+      // Also soft delete user roles
+      await UserRole.destroy({ where: { userId }, force: false });
+      
       await logAudit(req.user?.userId, 'DELETE', 'user', userId, {}, req);
 
       return {
@@ -208,7 +215,7 @@ class UserService {
   // Set password for user
   static async setPassword(userId, password, req) {
     try {
-      const user = await User.findByPk(userId);
+      const user = await User.findOne({ where: excludeDeleted({ id: userId }) });
 
       if (!user) {
         throw { status: 404, message: 'User not found' };

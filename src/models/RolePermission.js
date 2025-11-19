@@ -16,12 +16,18 @@ const RolePermission = sequelize.define('RolePermission', {
     type: DataTypes.UUID,
     allowNull: false,
   },
+  deletedAt: {
+    type: DataTypes.DATE,
+    allowNull: true,
+  },
 }, {
   timestamps: true,
+  paranoid: true,
   indexes: [
     { fields: ['roleId'] },
     { fields: ['permissionId'] },
     { unique: true, fields: ['roleId', 'permissionId'] },
+    { fields: ['deletedAt'] },
   ],
 });
 

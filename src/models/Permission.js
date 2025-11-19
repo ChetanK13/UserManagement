@@ -34,12 +34,18 @@ const Permission = sequelize.define('Permission', {
     ),
     allowNull: false,
   },
+  deletedAt: {
+    type: DataTypes.DATE,
+    allowNull: true,
+  },
 }, {
   timestamps: true,
+  paranoid: true,
   indexes: [
     { fields: ['resource'] },
     { fields: ['action'] },
     { fields: ['category'] },
+    { fields: ['deletedAt'] },
   ],
 });
 

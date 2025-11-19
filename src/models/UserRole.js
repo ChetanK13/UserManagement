@@ -16,12 +16,18 @@ const UserRole = sequelize.define('UserRole', {
     type: DataTypes.UUID,
     allowNull: false,
   },
+  deletedAt: {
+    type: DataTypes.DATE,
+    allowNull: true,
+  },
 }, {
   timestamps: true,
+  paranoid: true,
   indexes: [
     { fields: ['userId'] },
     { fields: ['roleId'] },
     { unique: true, fields: ['userId', 'roleId'] },
+    { fields: ['deletedAt'] },
   ],
 });
 

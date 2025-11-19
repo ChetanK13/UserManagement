@@ -1,11 +1,12 @@
 const Permission = require('../models/Permission');
+const { excludeDeleted } = require('../utils/softDeleteHelper');
 
 class PermissionService {
   // Get all permissions
   static async getPermissions(filters = {}) {
     try {
       const { category, resource, search, page = 1, limit = 20 } = filters;
-      const where = {};
+      const where = excludeDeleted();
 
       if (category) where.category = category;
       if (resource) where.resource = resource;
@@ -55,7 +56,7 @@ class PermissionService {
   static async getPermissionsByCategory(category) {
     try {
       const permissions = await Permission.findAll({
-        where: { category },
+        where: excludeDeleted({ category }),
         order: [['resource', 'ASC'], ['action', 'ASC']],
       });
 

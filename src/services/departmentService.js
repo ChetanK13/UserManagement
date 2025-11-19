@@ -1,6 +1,7 @@
 const Department = require('../models/Department');
 const User = require('../models/User');
 const { logAudit } = require('../utils/audit');
+const { excludeDeleted } = require('../utils/softDeleteHelper');
 
 class DepartmentService {
   // Create department
@@ -10,7 +11,7 @@ class DepartmentService {
 
       // Check if name exists at same level
       const existing = await Department.findOne({
-        where: { name, parentDepartmentId },
+        where: excludeDeleted({ name, parentDepartmentId }),
       });
 
       if (existing) {
@@ -20,7 +21,9 @@ class DepartmentService {
       // Validate hierarchy depth
       let level = 0;
       if (parentDepartmentId) {
-        const parent = await Department.findByPk(parentDepartmentId);
+        const parent = await Department.findOne({
+          where: excludeDeleted({ id: parentDepartmentId }),
+        });
         if (!parent) {
           throw { status: 404, message: 'Parent department not found' };
         }
@@ -56,7 +59,7 @@ class DepartmentService {
   static async getDepartments(filters = {}) {
     try {
       const { parentDepartmentId, search, page = 1, limit = 10 } = filters;
-      const where = {};
+      const where = excludeDeleted();
 
       if (parentDepartmentId) {
         where.parentDepartmentId = parentDepartmentId;
@@ -104,7 +107,8 @@ class DepartmentService {
   // Get department by id
   static async getDepartmentById(departmentId) {
     try {
-      const department = await Department.findByPk(departmentId, {
+      const department = await Department.findOne({
+        where: excludeDeleted({ id: departmentId }),
         include: [
           {
             model: Department,
@@ -134,7 +138,9 @@ class DepartmentService {
   // Update department
   static async updateDepartment(departmentId, updateData, req) {
     try {
-      const department = await Department.findByPk(departmentId);
+      const department = await Department.findOne({
+        where: excludeDeleted({ id: departmentId }),
+      });
 
       if (!department) {
         throw { status: 404, message: 'Department not found' };
@@ -169,27 +175,31 @@ class DepartmentService {
   // Delete department
   static async deleteDepartment(departmentId, req) {
     try {
-      const department = await Department.findByPk(departmentId);
+      const department = await Department.findOne({
+        where: excludeDeleted({ id: departmentId }),
+      });
 
       if (!department) {
         throw { status: 404, message: 'Department not found' };
       }
 
       // Check if department has users
-      const userCount = await User.count({ where: { departmentId } });
+      const userCount = await User.count({ where: excludeDeleted({ departmentId }) });
       if (userCount > 0) {
         throw { status: 400, message: 'Cannot delete department with assigned users' };
       }
 
       // Check if department has child departments
-      const childCount = await Department.count({ 
-        where: { parentDepartmentId: departmentId } 
+      const childCount = await Department.count({
+        where: excludeDeleted({ parentDepartmentId: departmentId }),
       });
       if (childCount > 0) {
         throw { status: 400, message: 'Cannot delete department with child departments' };
       }
 
-      await department.destroy();
+      // Soft delete: marks deletedAt timestamp but keeps record
+      await department.destroy(/* force: false is default */);
+      
       await logAudit(req.user?.userId, 'DELETE', 'department', departmentId, {}, req);
 
       return {

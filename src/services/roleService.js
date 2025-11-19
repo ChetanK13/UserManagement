@@ -47,7 +47,7 @@ class RoleService {
   static async getRoles(filters = {}) {
     try {
       const { search, page = 1, limit = 10 } = filters;
-      const where = {};
+      const where = excludeDeleted();
 
       if (search) {
         where[require('sequelize').Op.or] = [
@@ -90,7 +90,8 @@ class RoleService {
   // Get role by id
   static async getRoleById(roleId) {
     try {
-      const role = await Role.findByPk(roleId, {
+      const role = await Role.findOne({
+        where: excludeDeleted({ id: roleId }),
         include: [
           {
             model: Permission,
@@ -116,7 +117,9 @@ class RoleService {
   // Update role
   static async updateRole(roleId, updateData, req) {
     try {
-      const role = await Role.findByPk(roleId);
+      const role = await Role.findOne({
+        where: excludeDeleted({ id: roleId }),
+      });
 
       if (!role) {
         throw { status: 404, message: 'Role not found' };
@@ -155,7 +158,9 @@ class RoleService {
   // Delete role
   static async deleteRole(roleId, req) {
     try {
-      const role = await Role.findByPk(roleId);
+      const role = await Role.findOne({
+        where: excludeDeleted({ id: roleId }),
+      });
 
       if (!role) {
         throw { status: 404, message: 'Role not found' };
@@ -165,7 +170,11 @@ class RoleService {
         throw { status: 403, message: 'Cannot delete system roles' };
       }
 
-      await role.destroy();
+      // Soft delete role: marks deletedAt timestamp but keeps record
+      await role.destroy(/* force: false is default */);
+      // Also soft delete role permissions
+      await RolePermission.destroy({ where: { roleId }, force: false });
+      
       await logAudit(req.user?.userId, 'DELETE', 'role', roleId, {}, req);
 
       return {
@@ -180,14 +189,16 @@ class RoleService {
   // Assign permissions to role
   static async assignPermissions(roleId, permissionIds, req) {
     try {
-      const role = await Role.findByPk(roleId);
+      const role = await Role.findOne({
+        where: excludeDeleted({ id: roleId }),
+      });
 
       if (!role) {
         throw { status: 404, message: 'Role not found' };
       }
 
-      // Remove existing permissions
-      await RolePermission.destroy({ where: { roleId } });
+      // Remove existing permissions (soft delete)
+      await RolePermission.destroy({ where: { roleId }, force: false });
 
       // Add new permissions
       await Promise.all(

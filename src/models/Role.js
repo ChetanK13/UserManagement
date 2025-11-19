@@ -29,11 +29,17 @@ const Role = sequelize.define('Role', {
     type: DataTypes.BOOLEAN,
     defaultValue: false,
   },
+  deletedAt: {
+    type: DataTypes.DATE,
+    allowNull: true,
+  },
 }, {
   timestamps: true,
+  paranoid: true,
   indexes: [
     { fields: ['name'] },
     { fields: ['level'] },
+    { fields: ['deletedAt'] },
   ],
 });
 

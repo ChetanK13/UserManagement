@@ -5,12 +5,13 @@ const { generateLoginLinkToken } = require('../utils/token');
 const { hashPassword, comparePassword, validatePassword } = require('../utils/password');
 const { logAudit } = require('../utils/audit');
 const redis = require('../utils/redis');
+const { excludeDeleted } = require('../utils/softDeleteHelper');
 
 class AuthService {
   // Generate login link
   static async generateLoginLink(email, req) {
     try {
-      const user = await User.findOne({ where: { email } });
+      const user = await User.findOne({ where: excludeDeleted({ email }) });
 
       if (!user) {
         throw { status: 404, message: 'User not found' };
@@ -67,7 +68,7 @@ class AuthService {
 
       if (payload) {
         // Found active token in Redis
-        user = await User.findByPk(payload.userId);
+        user = await User.findOne({ where: excludeDeleted({ id: payload.userId }) });
         if (!user) throw { status: 404, message: 'User not found' };
 
         // Update DB record if present
@@ -119,8 +120,8 @@ class AuthService {
   // Login user
   static async login(email, password, req) {
     try {
-      const user = await User.findOne({ 
-        where: { email },
+      const user = await User.findOne({
+        where: excludeDeleted({ email }),
         include: ['Roles'],
       });
 
@@ -211,7 +212,7 @@ class AuthService {
   // Reset password request
   static async resetPasswordRequest(email, req) {
     try {
-      const user = await User.findOne({ where: { email } });
+      const user = await User.findOne({ where: excludeDeleted({ email }) });
 
       if (!user) {
         // Don't reveal if email exists
@@ -252,7 +253,7 @@ class AuthService {
   static async setPassword(userId, password, req) {
     try {
       const User = require('../models/User');
-      const user = await User.findByPk(userId);
+      const user = await User.findOne({ where: excludeDeleted({ id: userId }) });
 
       if (!user) {
         throw { status: 404, message: 'User not found' };

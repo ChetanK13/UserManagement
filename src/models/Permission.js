@@ -34,6 +34,10 @@ const Permission = sequelize.define('Permission', {
     ),
     allowNull: false,
   },
+  organizationId: {
+    type: DataTypes.UUID,
+    allowNull: true,
+  },
   deletedAt: {
     type: DataTypes.DATE,
     allowNull: true,
@@ -45,6 +49,7 @@ const Permission = sequelize.define('Permission', {
     { fields: ['resource'] },
     { fields: ['action'] },
     { fields: ['category'] },
+    { fields: ['organizationId'] },
     { fields: ['deletedAt'] },
   ],
 });

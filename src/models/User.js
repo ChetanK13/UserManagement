@@ -35,6 +35,10 @@ const User = sequelize.define('User', {
     type: DataTypes.UUID,
     allowNull: true,
   },
+  organizationId: {
+    type: DataTypes.UUID,
+    allowNull: true,
+  },
   lastLoginAt: {
     type: DataTypes.DATE,
     allowNull: true,
@@ -78,6 +82,7 @@ const User = sequelize.define('User', {
     { fields: ['email'] },
     { fields: ['status'] },
     { fields: ['departmentId'] },
+    { fields: ['organizationId'] },
     { fields: ['deletedAt'] },
   ],
 });

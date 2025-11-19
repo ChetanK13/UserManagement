@@ -55,6 +55,7 @@ class UserService {
       const {
         status,
         departmentId,
+        organizationId,
         search,
         page = 1,
         limit = 10,
@@ -63,6 +64,8 @@ class UserService {
       const where = excludeDeleted();
       if (status) where.status = status;
       if (departmentId) where.departmentId = departmentId;
+      // Organization admins can only see users in their organization
+      if (organizationId) where.organizationId = organizationId;
       if (search) {
         where[require('sequelize').Op.or] = [
           { email: { [require('sequelize').Op.iLike]: `%${search}%` } },

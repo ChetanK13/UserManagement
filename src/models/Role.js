@@ -29,6 +29,10 @@ const Role = sequelize.define('Role', {
     type: DataTypes.BOOLEAN,
     defaultValue: false,
   },
+  organizationId: {
+    type: DataTypes.UUID,
+    allowNull: true,
+  },
   deletedAt: {
     type: DataTypes.DATE,
     allowNull: true,
@@ -39,6 +43,7 @@ const Role = sequelize.define('Role', {
   indexes: [
     { fields: ['name'] },
     { fields: ['level'] },
+    { fields: ['organizationId'] },
     { fields: ['deletedAt'] },
   ],
 });

@@ -14,6 +14,7 @@ const LoginLink = require('./src/models/LoginLink');
 const AuditLog = require('./src/models/AuditLog');
 const UserRole = require('./src/models/UserRole');
 const RolePermission = require('./src/models/RolePermission');
+const Organization = require('./src/models/Organization');
 
 // Import services
 const { setupAssociations } = require('./src/services/userService');
@@ -58,6 +59,7 @@ if (process.env.NODE_ENV !== 'test') {
 }
 
 // Routes
+app.use('/api/organizations', require('./src/routes/organization.routes'));
 app.use('/api/auth', require('./src/routes/auth.routes'));
 app.use('/api/users', require('./src/routes/user.routes'));
 app.use('/api/roles', require('./src/routes/role.routes'));

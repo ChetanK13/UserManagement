@@ -46,8 +46,12 @@ class RoleService {
   // Get all roles
   static async getRoles(filters = {}) {
     try {
-      const { search, page = 1, limit = 10 } = filters;
+      const { organizationId, search, page = 1, limit = 10 } = filters;
       const where = excludeDeleted();
+
+      if (organizationId) {
+        where.organizationId = organizationId;
+      }
 
       if (search) {
         where[require('sequelize').Op.or] = [

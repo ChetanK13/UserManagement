@@ -58,8 +58,12 @@ class DepartmentService {
   // Get all departments
   static async getDepartments(filters = {}) {
     try {
-      const { parentDepartmentId, search, page = 1, limit = 10 } = filters;
+      const { parentDepartmentId, organizationId, search, page = 1, limit = 10 } = filters;
       const where = excludeDeleted();
+
+      if (organizationId) {
+        where.organizationId = organizationId;
+      }
 
       if (parentDepartmentId) {
         where.parentDepartmentId = parentDepartmentId;
